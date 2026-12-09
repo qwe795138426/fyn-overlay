@@ -14,6 +14,8 @@ cat >/etc/portage/repos.conf/fyn-overlay.conf <<'REPO'
 location = /var/db/repos/fyn-overlay
 masters = gentoo
 REPO
+# Exercise desktop packages with the X11 and PulseAudio options they require.
+export USE="${USE:-} X pulseaudio"
 export ACCEPT_KEYWORDS='~amd64'
 export ACCEPT_LICENSE='*'
 # Docker provides the job boundary. Nested Portage sandbox namespaces need extra capabilities.
@@ -21,7 +23,9 @@ export FEATURES='-sandbox -usersandbox -network-sandbox -ipc-sandbox -pid-sandbo
 export MAKEOPTS='-j2'
 
 if [[ $category == net-wireless && $package == rtw88-* ]]; then
-    export USE="${USE:-} dist-kernel"
+    mkdir -p /etc/portage/package.use
+    echo 'sys-kernel/gentoo-kernel-bin -initramfs' > /etc/portage/package.use/ci-kernel
+    export USE="${USE} dist-kernel"
     emerge --getbinpkg --oneshot sys-kernel/gentoo-kernel-bin
     eselect kernel set "$(find /usr/src -mindepth 1 -maxdepth 1 -type d -name 'linux-*' -printf '%f\n' | sort -V | tail -1)"
 fi
