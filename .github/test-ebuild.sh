@@ -29,7 +29,7 @@ export MAKEOPTS='-j2'
 if [[ $category == net-wireless && $package == rtw88-* ]]; then
     mkdir -p /etc/portage/package.use
     echo 'sys-kernel/gentoo-kernel-bin -initramfs' > /etc/portage/package.use/ci-kernel
-    export USE="${USE} dist-kernel"
+    export USE="${USE:-} dist-kernel"
     emerge --getbinpkg --oneshot sys-kernel/gentoo-kernel-bin
     eselect kernel set "$(find /usr/src -mindepth 1 -maxdepth 1 -type d -name 'linux-*' -printf '%f\n' | sort -V | tail -1)"
 fi
