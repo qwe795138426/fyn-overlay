@@ -20,6 +20,10 @@ pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
         <flag name="appindicator">Build in support for
         notifications using the libindicate or libappindicator
         plugin</flag>
+        <flag name="system-fdk-aac">Use system FDK AAC</flag>
+        <flag name="system-libssh2">Use system libssh2</flag>
+        <flag name="system-openh264">Use system OpenH264</flag>
+        <flag name="system-zlib">Use system zlib</flag>
         <flag name="liteloader">Add liteloader support</flag>
     </use>
 </pkgmetadata>
