@@ -1,0 +1,56 @@
+name: Gentoo overlay
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gentoo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      recipes: ${{ steps.changed.outputs.recipes }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then BASE=HEAD^; fi
+          git diff --name-only --diff-filter=AM "$BASE" HEAD -- '*/*/*.ebuild' > "$RUNNER_TEMP/ebuilds"
+          recipes=$(jq -Rsc 'split("\n") | map(select(length > 0))' "$RUNNER_TEMP/ebuilds")
+          echo "recipes=$recipes" >> "$GITHUB_OUTPUT"
+
+  install:
+    needs: changes
+    if: needs.changes.outputs.recipes != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ebuild: ${{ fromJSON(needs.changes.outputs.recipes) }}
+    name: ${{ matrix.ebuild }} (amd64)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test in Gentoo stage3
+        env:
+          RECIPE: ${{ matrix.ebuild }}
+        run: |
+          docker create --name portage-tree gentoo/portage:latest /bin/true
+          docker run --rm --volumes-from portage-tree:ro \
+            -v "$GITHUB_WORKSPACE:/var/db/repos/fyn-overlay:ro" \
+            gentoo/stage3:amd64-openrc /bin/bash /var/db/repos/fyn-overlay/.github/test-ebuild.sh "$RECIPE"
