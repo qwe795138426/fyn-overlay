@@ -4,11 +4,16 @@
 
 name="sharelist daemon"
 description="Start sharelist during boot"
-command=sharelist&
-command_args=""
+command=/usr/bin/sharelist
+command_background=true
+pidfile="/run/${RC_SVCNAME}.pid"
+directory=/var/lib/sharelist
+
+start_pre() {
+	checkpath -d -m 0750 "${directory}"
+}
 
 depend() {
-	need net.*
-	after net.*
+	need net
 }
 
