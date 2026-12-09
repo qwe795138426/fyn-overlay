@@ -15,7 +15,11 @@ location = /var/db/repos/fyn-overlay
 masters = gentoo
 REPO
 # Exercise desktop packages with the X11 and PulseAudio options they require.
-export USE="${USE:-} X pulseaudio"
+case $category in
+    app-editors|net-im|www-client|x11-terms)
+        export USE="${USE:-} X pulseaudio harfbuzz gtk"
+        ;;
+esac
 export ACCEPT_KEYWORDS='~amd64'
 export ACCEPT_LICENSE='*'
 # Docker provides the job boundary. Nested Portage sandbox namespaces need extra capabilities.

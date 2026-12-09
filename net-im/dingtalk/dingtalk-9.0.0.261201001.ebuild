@@ -83,8 +83,6 @@ RDEPEND="
 	)
 "
 
-DEPEND="${RDEPEND}"
-
 BDEPEND="dev-util/patchelf"
 
 QA_PREBUILT="*"
