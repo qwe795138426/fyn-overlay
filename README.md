@@ -11,8 +11,6 @@ or
 ``` shell
 layman -a fyn-overlay
 ```
-For new user, it's  **highly recommand** to add `net-fs/samba::fyn-overlay` in your package.mask.
-This is because this package is designed for llvm-libunwind, and can't run properly when you use libunwind.
 
 Happy code!
 
