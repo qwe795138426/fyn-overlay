@@ -3,6 +3,7 @@
 
 EAPI=8
 
+RPM_COMPRESS_TYPE="none"
 inherit desktop rpm xdg
 
 DESCRIPTION="A cross-platform software for text translation and recognition"
