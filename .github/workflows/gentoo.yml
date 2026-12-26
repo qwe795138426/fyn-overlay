@@ -23,13 +23,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test recipe selection
+        run: python3 .github/test-changed-ebuilds.py
       - id: changed
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then BASE=HEAD^; fi
-          git diff --name-only --diff-filter=AM "$BASE" HEAD -- '*/*/*.ebuild' > "$RUNNER_TEMP/ebuilds"
-          recipes=$(jq -Rsc 'split("\n") | map(select(length > 0))' "$RUNNER_TEMP/ebuilds")
+          recipes=$(python3 .github/changed-ebuilds.py "$BASE")
+          if [[ "$recipes" == '[]' ]]; then
+            echo 'No affected ebuilds; no install jobs scheduled.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "recipes=$recipes" >> "$GITHUB_OUTPUT"
 
   install:
