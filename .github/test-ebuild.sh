@@ -15,8 +15,8 @@ location = /var/db/repos/fyn-overlay
 masters = gentoo
 REPO
 # Exercise desktop packages with the X11 and PulseAudio options they require.
-case $category in
-    app-editors|net-im|www-client|x11-terms)
+case $category/$package in
+    app-editors/*|net-im/*|www-client/*|x11-terms/*|app-text/pot-translation-*.ebuild)
         export USE="${USE:-} X pulseaudio harfbuzz gtk"
         ;;
 esac
