@@ -1,6 +1,38 @@
 #!/bin/bash
 set -euo pipefail
 
+# The installed Portage runs in stage3; the other image only supplies the repo tree.
+portage_cpv='^sys-apps/portage-[0-9]+(\.[0-9]+)*[a-z]?(_(alpha|beta|pre|rc|p)[0-9]*)*(-r[0-9]+)?$'
+if ! portage_installed="$(portageq best_version / sys-apps/portage)" ||
+        [[ ! $portage_installed =~ $portage_cpv ]]; then
+    printf '%s\n' '::error::Could not verify installed Portage in Gentoo stage3; refusing to fetch.' >&2
+    exit 1
+fi
+printf 'Gentoo stage3 installed Portage: %s\n' "$portage_installed"
+
+require_portage_version() {
+    local minimum=$1 policy=$2 eligible
+    if ! eligible="$(portageq best_version / ">=sys-apps/portage-${minimum}")" ||
+            [[ $eligible != "$portage_installed" ]]; then
+        printf '::error::%s: installed %s did not verify against >=sys-apps/portage-%s; refusing to fetch.\n' \
+            "$policy" "$portage_installed" "$minimum" >&2
+        exit 1
+    fi
+}
+
+# GLSA 202612-02 rev2 minimum; do not infer that every later revision has the backport.
+require_portage_version 3.0.83-r3 'GLSA 202612-02 rev2 minimum'
+case $portage_installed in
+    sys-apps/portage-3.0.84|sys-apps/portage-3.0.84-r*)
+        # Gentoo ebuild 8cd9a91 first attaches the two patches on this release at -r2.
+        require_portage_version 3.0.84-r2 '3.0.84 branch backport policy'
+        ;;
+    sys-apps/portage-3.0.84[_a-z]*)
+        printf '::error::No verified 3.0.84 backport mapping for %s; refusing to fetch.\n' "$portage_installed" >&2
+        exit 1
+        ;;
+esac
+
 cd /var/db/repos/fyn-overlay
 recipe=$1
 [[ $recipe =~ ^[a-z0-9+-]+/[a-zA-Z0-9+_-]+/[a-zA-Z0-9._+-]+\.ebuild$ && -f $recipe ]]
