@@ -23,13 +23,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test recipe selector
+        run: python3 .github/test-select-ebuilds.py
       - id: changed
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then BASE=HEAD^; fi
-          git diff --name-only --diff-filter=AM "$BASE" HEAD -- '*/*/*.ebuild' > "$RUNNER_TEMP/ebuilds"
-          recipes=$(jq -Rsc 'split("\n") | map(select(length > 0))' "$RUNNER_TEMP/ebuilds")
+          recipes=$(python3 .github/select-ebuilds.py --base "$BASE")
           echo "recipes=$recipes" >> "$GITHUB_OUTPUT"
 
   install:
